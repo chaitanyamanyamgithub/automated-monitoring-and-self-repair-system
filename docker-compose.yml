@@ -1,0 +1,86 @@
+services:
+  target-app:
+    build: .
+    image: mini-sre-python:latest
+    container_name: mini-sre-target-app
+    command: python app.py
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://127.0.0.1:5000/health', timeout=3).raise_for_status()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  sre-monitor:
+    build: .
+    image: mini-sre-python:latest
+    container_name: mini-sre-monitor
+    command: python monitor.py --url http://target-app:5000/health --no-remediation
+    ports:
+      - "9100:9100"
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      target-app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    image: mini-sre-python:latest
+    container_name: mini-sre-dashboard
+    command: python dashboard.py
+    ports:
+      - "8000:8000"
+    environment:
+      - CONTROL_MODE=docker
+      - MONITORED_APP_URL=http://target-app:5000
+      - PUBLIC_APP_URL=http://127.0.0.1:5000
+      - TARGET_CONTAINER_NAME=mini-sre-target-app
+    volumes:
+      - ./logs:/app/logs
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - target-app
+      - sre-monitor
+    restart: unless-stopped
+
+  traffic-generator:
+    build: .
+    image: mini-sre-python:latest
+    container_name: mini-sre-traffic-generator
+    command: python traffic_generator.py
+    depends_on:
+      target-app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: mini-sre-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - target-app
+      - sre-monitor
+      - dashboard
+      - traffic-generator
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: mini-sre-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus

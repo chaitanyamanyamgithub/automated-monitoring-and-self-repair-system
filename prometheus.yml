@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: target-app
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - target-app:5000
+
+  - job_name: sre-monitor
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - sre-monitor:9100

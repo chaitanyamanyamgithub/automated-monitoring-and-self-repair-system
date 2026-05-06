@@ -1,0 +1,26 @@
+import os
+from pathlib import Path
+
+
+BASE_DIR = Path(__file__).resolve().parent
+LOG_DIR = BASE_DIR / "logs"
+PID_FILE = BASE_DIR / "app.pid"
+
+APP_HOST = "127.0.0.1"
+APP_PORT = 5000
+DASHBOARD_PORT = 8000
+MONITOR_METRICS_PORT = 9100
+
+HEALTH_URL = f"http://{APP_HOST}:{APP_PORT}/health"
+APP_URL = f"http://{APP_HOST}:{APP_PORT}"
+MONITORED_APP_URL = os.getenv("MONITORED_APP_URL", APP_URL)
+PUBLIC_APP_URL = os.getenv("PUBLIC_APP_URL", APP_URL)
+CONTROL_MODE = os.getenv("CONTROL_MODE", "local")
+TARGET_CONTAINER_NAME = os.getenv("TARGET_CONTAINER_NAME", "mini-sre-target-app")
+DOCKER_SOCKET = os.getenv("DOCKER_SOCKET", "/var/run/docker.sock")
+
+REQUEST_TIMEOUT_SECONDS = 4
+CHECK_INTERVAL_SECONDS = 5
+LATENCY_THRESHOLD_SECONDS = 2.0
+ERROR_BUDGET_WINDOW_CHECKS = 20
+ERROR_BUDGET_FAILURE_RATE = 0.20

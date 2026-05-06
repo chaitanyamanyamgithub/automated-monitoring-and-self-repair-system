@@ -1,0 +1,9 @@
+.venv/
+.env/
+env/
+__pycache__/
+*.pyc
+logs/
+*.log
+host_*.log
+docker_vendor/
